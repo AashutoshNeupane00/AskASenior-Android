@@ -1,47 +1,57 @@
+
 package com.example.askasenior
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.askasenior.data.local.TokenManager
+import com.example.askasenior.data.repository.AuthRepository
+import com.example.askasenior.ui.auth.LoginScreen
 import com.example.askasenior.ui.theme.AskASeniorTheme
+import com.example.askasenior.viewmodel.LoginViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val loginViewModel: LoginViewModel by lazy {
+        ViewModelProvider(
+            this,
+            object : ViewModelProvider.Factory {
+                override fun <T : ViewModel> create(
+                    modelClass: Class<T>
+                ): T {
+                    if (modelClass.isAssignableFrom(LoginViewModel::class.java)) {
+                        @Suppress("UNCHECKED_CAST")
+                        return LoginViewModel(
+                            AuthRepository(),
+                            TokenManager(applicationContext)
+                        ) as T
+                    }
+
+                    throw IllegalArgumentException("Unknown ViewModel class")
+                }
+            }
+        )[LoginViewModel::class.java]
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             AskASeniorTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                LoginScreen(
+                    viewModel = loginViewModel,
+                    onLoginSuccess = {
+                        // Dashboard navigation will be implemented next.
+                    },
+                    onRegisterClick = {
+                        // Registration navigation will be implemented next.
+                    }
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    AskASeniorTheme {
-        Greeting("Android")
     }
 }

@@ -68,7 +68,11 @@ class MainActivity : ComponentActivity() {
 
                 NavHost(
                     navController = navController,
-                    startDestination = "login"
+                    startDestination = if (authRepository.getCurrentUser() != null) {
+                        "home"
+                    } else {
+                        "login"
+                    }
                 ) {
                     composable("login") {
                         LoginScreen(

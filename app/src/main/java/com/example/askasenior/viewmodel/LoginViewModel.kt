@@ -53,10 +53,14 @@ class LoginViewModel(
                     password = currentState.password
                 )
 
+                val role = authRepository.getCurrentUserRole()
+
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    isLoginSuccessful = true
+                    isLoginSuccessful = true,
+                    userRole = role
                 )
+
             } catch (exception: Exception) {
                 val message = when {
                     exception.message?.contains("INVALID_LOGIN_CREDENTIALS", true) == true ->
@@ -64,7 +68,7 @@ class LoginViewModel(
                     exception.message?.contains("network", true) == true ->
                         "Network error. Check your internet connection."
                     else ->
-                        "Login failed. Please check your details and try again."
+                        exception.message ?: "Login failed. Please try again."
                 }
 
                 _uiState.value = _uiState.value.copy(
@@ -75,3 +79,4 @@ class LoginViewModel(
         }
     }
 }
+

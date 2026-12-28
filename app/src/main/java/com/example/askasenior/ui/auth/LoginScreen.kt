@@ -1,7 +1,5 @@
-
 package com.example.askasenior.ui.auth
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -28,7 +27,7 @@ import com.example.askasenior.viewmodel.LoginViewModel
 @Composable
 fun LoginScreen(
     viewModel: LoginViewModel,
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (String) -> Unit,
     onRegisterClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -79,7 +78,6 @@ fun LoginScreen(
 
         if (uiState.errorMessage != null) {
             Spacer(modifier = Modifier.height(12.dp))
-
             Text(
                 text = uiState.errorMessage!!,
                 color = MaterialTheme.colorScheme.error,
@@ -112,9 +110,11 @@ fun LoginScreen(
         }
     }
 
-    LaunchedEffect(uiState.isLoginSuccessful) {
-        if (uiState.isLoginSuccessful) {
-            onLoginSuccess()
+    LaunchedEffect(uiState.isLoginSuccessful, uiState.userRole) {
+        val role = uiState.userRole
+
+        if (uiState.isLoginSuccessful && role != null) {
+            onLoginSuccess(role)
         }
     }
 }

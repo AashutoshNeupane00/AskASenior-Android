@@ -2,6 +2,7 @@
 package com.example.askasenior
 
 import android.os.Bundle
+import androidx.compose.material3.Button
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -114,7 +115,20 @@ class MainActivity : ComponentActivity() {
                                 text = "Welcome to Ask a Senior!",
                                 style = MaterialTheme.typography.headlineSmall
                             )
+
                             Text("Dashboard will be implemented in Sprint 2.")
+
+                            Button (
+                                onClick = {
+                                    authRepository.logout()
+                                    navController.navigate("login") {
+                                        popUpTo("home") { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            ) {
+                                Text("Logout")
+                            }
                         }
                     }
                 }

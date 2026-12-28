@@ -2,13 +2,13 @@
 package com.example.askasenior
 
 import android.os.Bundle
-import androidx.compose.material3.Button
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -67,19 +67,25 @@ class MainActivity : ComponentActivity() {
             AskASeniorTheme {
                 val navController = rememberNavController()
 
+                val currentUser = authRepository.getCurrentUser()
+                val startDestination = if (currentUser != null) "home" else "login"
+
                 NavHost(
                     navController = navController,
-                    startDestination = if (authRepository.getCurrentUser() != null) {
-                        "home"
-                    } else {
-                        "login"
-                    }
+                    startDestination = startDestination
                 ) {
                     composable("login") {
                         LoginScreen(
                             viewModel = loginViewModel,
-                            onLoginSuccess = {
-                                navController.navigate("home") {
+                            onLoginSuccess = { role ->
+                                val destination = when (role) {
+                                    "junior" -> "junior"
+                                    "senior" -> "senior"
+                                    "admin" -> "admin"
+                                    else -> "login"
+                                }
+
+                                navController.navigate(destination) {
                                     popUpTo("login") { inclusive = true }
                                     launchSingleTop = true
                                 }
@@ -106,33 +112,87 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("home") {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "Welcome to Ask a Senior!",
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-
-                            Text("Dashboard will be implemented in Sprint 2.")
-
-                            Button (
-                                onClick = {
-                                    authRepository.logout()
-                                    navController.navigate("login") {
-                                        popUpTo("home") { inclusive = true }
-                                        launchSingleTop = true
-                                    }
+                        RoleHomeScreen(
+                            title = "Welcome to Ask a Senior!",
+                            role = "Authenticated user",
+                            onLogout = {
+                                authRepository.logout()
+                                navController.navigate("login") {
+                                    popUpTo("home") { inclusive = true }
+                                    launchSingleTop = true
                                 }
-                            ) {
-                                Text("Logout")
                             }
-                        }
+                        )
+                    }
+
+                    composable("junior") {
+                        RoleHomeScreen(
+                            title = "Junior Dashboard",
+                            role = "Junior",
+                            onLogout = {
+                                authRepository.logout()
+                                navController.navigate("login") {
+                                    popUpTo("junior") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        )
+                    }
+
+                    composable("senior") {
+                        RoleHomeScreen(
+                            title = "Senior Dashboard",
+                            role = "Senior",
+                            onLogout = {
+                                authRepository.logout()
+                                navController.navigate("login") {
+                                    popUpTo("senior") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        )
+                    }
+
+                    composable("admin") {
+                        RoleHomeScreen(
+                            title = "Admin Dashboard",
+                            role = "Admin",
+                            onLogout = {
+                                authRepository.logout()
+                                navController.navigate("login") {
+                                    popUpTo("admin") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun RoleHomeScreen(
+    title: String,
+    role: String,
+    onLogout: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        Text("Role: $role")
+        Text("Dashboard will be implemented in Sprint 2.")
+
+        Button(onClick = onLogout) {
+            Text("Logout")
         }
     }
 }

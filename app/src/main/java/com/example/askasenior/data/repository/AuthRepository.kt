@@ -56,6 +56,28 @@ class AuthRepository(
             throw exception
         }
     }
+    suspend fun getCurrentUserRole(): String {
+        val user = auth.currentUser
+            ?: throw Exception("No authenticated user found.")
+
+        val document = firestore.collection("users")
+            .document(user.uid)
+            .get()
+            .await()
+
+        if (!document.exists()) {
+            throw Exception("User profile not found.")
+        }
+
+        val role = document.getString("role")
+            ?: throw Exception("User role not found.")
+
+        if (role !in listOf("junior", "senior", "admin")) {
+            throw Exception("Invalid user role.")
+        }
+
+        return role
+    }
 
     fun logout() {
         auth.signOut()

@@ -1,36 +1,65 @@
 
 package com.example.askasenior.data.repository
 
-import com.example.askasenior.data.model.LoginRequest
-import com.example.askasenior.data.remote.ApiService
-import com.example.askasenior.data.remote.RetrofitClient
-import okhttp3.MultipartBody
-import okhttp3.RequestBody
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 
 class AuthRepository(
-    private val apiService: ApiService =
-        RetrofitClient.retrofit.create(ApiService::class.java)
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
-    suspend fun login(request: LoginRequest) =
-        apiService.login(request)
+    suspend fun login(email: String, password: String) {
+        auth.signInWithEmailAndPassword(email, password).await()
+    }
 
     suspend fun register(
-        collegeId: RequestBody,
-        fullName: RequestBody,
-        email: RequestBody,
-        password: RequestBody,
-        academicYear: RequestBody,
-        profilePicture: MultipartBody.Part
-    ) = apiService.register(
-        collegeId,
-        fullName,
-        email,
-        password,
-        academicYear,
-        profilePicture
-    )
+        collegeId: String,
+        fullName: String,
+        email: String,
+        password: String,
+        academicYear: String
+    ) {
+        val authResult = auth.createUserWithEmailAndPassword(
+            email,
+            password
+        ).await()
 
-    suspend fun getCurrentUser() =
-        apiService.getCurrentUser()
+        val user = authResult.user
+            ?: throw Exception("Unable to create user account.")
+
+        val userProfile = hashMapOf(
+            "uid" to user.uid,
+            "collegeId" to collegeId,
+            "fullName" to fullName,
+            "email" to email,
+            "academicYear" to academicYear,
+            "role" to "junior",
+            "profilePictureUrl" to null,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+
+        try {
+            firestore.collection("users")
+                .document(user.uid)
+                .set(userProfile)
+                .await()
+        } catch (exception: Exception) {
+            try {
+                user.delete().await()
+            } catch (_: Exception) {
+                // Ignore cleanup failure.
+            }
+
+            throw exception
+        }
+    }
+
+    fun logout() {
+        auth.signOut()
+    }
+
+    fun getCurrentUser() = auth.currentUser
 }
